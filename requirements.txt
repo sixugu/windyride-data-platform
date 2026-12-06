@@ -1,0 +1,7 @@
+pandas
+numpy
+requests
+faker
+sqlalchemy
+pymysql
+neo4j
