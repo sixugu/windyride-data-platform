@@ -1,0 +1,15 @@
+# local environment
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.env
+
+# secrets: never commit the PII salt or any credentials
+.pii_salt
+
+# generated data (re-create by running the pipeline)
+windyride_trips_flat.csv
+/bronze/
+/silver/
+/gold/
