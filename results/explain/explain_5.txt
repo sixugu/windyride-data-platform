@@ -1,0 +1,24 @@
+EXPLAIN ANALYZE
+WITH area AS (
+    SELECT z.region, z.community_area, COUNT(*) AS requests, SUM(f.net_revenue) / COUNT(*) AS revenue_per_request
+    FROM fact_ride_request f JOIN dim_zone z ON z.zone_key = f.pickup_zone_key
+    GROUP BY z.region, z.community_area
+)
+SELECT region, community_area, requests, ROUND(revenue_per_request, 2), rnk
+FROM (SELECT area.*, RANK() OVER (PARTITION BY region ORDER BY revenue_per_request DESC) AS rnk FROM area) r
+WHERE rnk <= 3 ORDER BY region, rnk
+
+-> Sort: r.region, r.rnk  (cost=2.6..2.6 rows=0) (actual time=20.3..20.3 rows=27 loops=1)
+    -> Filter: (r.rnk <= 3)  (cost=2.5..2.5 rows=0) (actual time=20.2..20.2 rows=27 loops=1)
+        -> Table scan on r  (cost=2.5..2.5 rows=0) (actual time=20.2..20.2 rows=39 loops=1)
+            -> Materialize  (cost=0..0 rows=0) (actual time=20.2..20.2 rows=39 loops=1)
+                -> Window aggregate: rank() OVER (PARTITION BY area.region ORDER BY area.revenue_per_request desc )   (cost=0 rows=0) (actual time=20.2..20.2 rows=39 loops=1)
+                    -> Sort: area.region, area.revenue_per_request DESC  (cost=2.6..2.6 rows=0) (actual time=20.2..20.2 rows=39 loops=1)
+                        -> Table scan on area  (cost=2.5..2.5 rows=0) (actual time=20.1..20.1 rows=39 loops=1)
+                            -> Materialize CTE area  (cost=0..0 rows=0) (actual time=20.1..20.1 rows=39 loops=1)
+                                -> Table scan on <temporary>  (actual time=20..20.1 rows=39 loops=1)
+                                    -> Aggregate using temporary table  (actual time=20..20 rows=39 loops=1)
+                                        -> Nested loop inner join  (cost=2841 rows=8106) (actual time=0.0885..13 rows=8000 loops=1)
+                                            -> Table scan on z  (cost=4.15 rows=39) (actual time=0.0254..0.0455 rows=39 loops=1)
+                                            -> Index lookup on f using fk_f_pickup (pickup_zone_key=z.zone_key)  (cost=52.5 rows=208) (actual time=0.0398..0.32 rows=205 loops=39)
+

@@ -1,0 +1,23 @@
+EXPLAIN ANALYZE
+SELECT  IF(GROUPING(z.region), 'ALL REGIONS', z.region) AS region,
+        IF(GROUPING(d.driver_tier), 'all tiers', d.driver_tier) AS driver_tier,
+        COUNT(*) AS completed_trips, ROUND(SUM(f.net_revenue), 0) AS net_revenue,
+        ROUND(AVG(f.net_revenue), 2) AS revenue_per_trip
+FROM    fact_ride_request f
+JOIN    dim_zone   z ON z.zone_key   = f.pickup_zone_key
+JOIN    dim_driver d ON d.driver_key = f.driver_key
+WHERE   f.is_completed
+GROUP BY z.region, d.driver_tier WITH ROLLUP
+
+-> Table scan on <temporary>  (cost=2.5..2.5 rows=0) (actual time=41.9..41.9 rows=37 loops=1)
+    -> Temporary table  (cost=0..0 rows=0) (actual time=41.9..41.9 rows=37 loops=1)
+        -> Group aggregate with rollup: avg(fact_ride_request.net_revenue), sum(fact_ride_request.net_revenue), count(0)  (actual time=36.7..41.8 rows=37 loops=1)
+            -> Sort: region, driver_tier  (actual time=36.4..37 rows=7125 loops=1)
+                -> Stream results  (cost=5395 rows=7295) (actual time=0.127..30 rows=7125 loops=1)
+                    -> Nested loop inner join  (cost=5395 rows=7295) (actual time=0.114..25.8 rows=7125 loops=1)
+                        -> Nested loop inner join  (cost=2841 rows=7295) (actual time=0.106..14.9 rows=7125 loops=1)
+                            -> Table scan on z  (cost=4.15 rows=39) (actual time=0.0367..0.0601 rows=39 loops=1)
+                            -> Filter: ((0 <> f.is_completed) and (f.driver_key is not null))  (cost=52.4 rows=187) (actual time=0.0439..0.371 rows=183 loops=39)
+                                -> Index lookup on f using fk_f_pickup (pickup_zone_key=z.zone_key)  (cost=52.4 rows=208) (actual time=0.0436..0.346 rows=205 loops=39)
+                        -> Single-row index lookup on d using PRIMARY (driver_key=f.driver_key)  (cost=0.25 rows=1) (actual time=0.00137..0.00139 rows=1 loops=7125)
+

@@ -1,0 +1,12 @@
+EXPLAIN ANALYZE
+SELECT  IF(GROUPING(region), 'ALL REGIONS', region)            AS region,
+        IF(GROUPING(driver_tier), 'all tiers', driver_tier)    AS driver_tier,
+        SUM(completed_trips)                                   AS completed_trips,
+        ROUND(SUM(net_revenue), 0)                             AS net_revenue,
+        ROUND(SUM(net_revenue) / SUM(completed_trips), 2)      AS revenue_per_trip
+FROM    mv_revenue_region_tier
+GROUP BY region, driver_tier WITH ROLLUP
+
+-> Group aggregate with rollup: sum(mv_revenue_region_tier.completed_trips), sum(mv_revenue_region_tier.net_revenue), sum(mv_revenue_region_tier.net_revenue), sum(mv_revenue_region_tier.completed_trips)  (cost=5.65 rows=33.2) (actual time=0.0342..0.0718 rows=37 loops=1)
+    -> Index scan on mv_revenue_region_tier using PRIMARY  (cost=2.95 rows=27) (actual time=0.025..0.0342 rows=27 loops=1)
+

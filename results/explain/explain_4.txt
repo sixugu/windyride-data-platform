@@ -1,0 +1,21 @@
+EXPLAIN ANALYZE
+SELECT  v.class_name, IF(v.is_fleet_car, 'fleet', 'private') AS ownership, COUNT(*) AS completed_trips,
+        ROUND(AVG(f.net_revenue), 2) AS revenue_per_trip,
+        ROUND(100 * SUM(f.net_revenue) / SUM(SUM(f.net_revenue)) OVER (), 1) AS pct_of_revenue
+FROM    fact_ride_request f
+JOIN    dim_vehicle v ON v.vehicle_key = f.vehicle_key
+WHERE   f.is_completed
+GROUP BY v.class_name, ownership
+ORDER BY revenue_per_trip DESC
+
+-> Sort: revenue_per_trip DESC  (actual time=22.7..22.7 rows=8 loops=1)
+    -> Table scan on <temporary>  (cost=2.5..2.5 rows=0) (actual time=22.6..22.6 rows=8 loops=1)
+        -> Temporary table  (cost=0..0 rows=0) (actual time=22.6..22.6 rows=8 loops=1)
+            -> Window aggregate with buffering: sum(```sum(f.net_revenue)```) OVER ()   (actual time=22.6..22.6 rows=8 loops=1)
+                -> Table scan on <temporary>  (actual time=22.6..22.6 rows=8 loops=1)
+                    -> Aggregate using temporary table  (actual time=22.5..22.5 rows=8 loops=1)
+                        -> Nested loop inner join  (cost=2859 rows=7271) (actual time=0.0718..14.3 rows=7125 loops=1)
+                            -> Table scan on v  (cost=31.2 rows=304) (actual time=0.0254..0.135 rows=304 loops=1)
+                            -> Filter: (0 <> f.is_completed)  (cost=6.65 rows=23.9) (actual time=0.0329..0.0451 rows=23.4 loops=304)
+                                -> Index lookup on f using fk_f_vehicle (vehicle_key=v.vehicle_key)  (cost=6.65 rows=26.6) (actual time=0.0327..0.0432 rows=25.6 loops=304)
+

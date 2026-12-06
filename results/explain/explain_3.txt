@@ -1,0 +1,20 @@
+EXPLAIN ANALYZE
+SELECT  z.region, w.severity, COUNT(*) AS requests, ROUND(AVG(f.wait_min), 1) AS avg_wait_min,
+        ROUND(100 * AVG(f.is_no_driver), 1) AS no_driver_pct
+FROM    fact_ride_request f
+JOIN    dim_zone    z ON z.zone_key    = f.pickup_zone_key
+JOIN    dim_weather w ON w.weather_key = f.weather_key
+GROUP BY z.region, w.severity
+HAVING  COUNT(*) >= 20
+ORDER BY z.region, FIELD(w.severity, 'none', 'mild', 'severe')
+
+-> Sort: z.region, `field(w.severity,'none','mild','severe')`  (actual time=35.1..35.1 rows=20 loops=1)
+    -> Filter: (`count(0)` >= 20)  (actual time=35.1..35.1 rows=20 loops=1)
+        -> Table scan on <temporary>  (actual time=35.1..35.1 rows=27 loops=1)
+            -> Aggregate using temporary table  (actual time=35.1..35.1 rows=27 loops=1)
+                -> Nested loop inner join  (cost=5678 rows=8106) (actual time=0.0778..24.6 rows=8000 loops=1)
+                    -> Nested loop inner join  (cost=2841 rows=8106) (actual time=0.0713..13.5 rows=8000 loops=1)
+                        -> Table scan on z  (cost=4.15 rows=39) (actual time=0.0146..0.0377 rows=39 loops=1)
+                        -> Index lookup on f using fk_f_pickup (pickup_zone_key=z.zone_key)  (cost=52.5 rows=208) (actual time=0.0416..0.335 rows=205 loops=39)
+                    -> Single-row index lookup on w using PRIMARY (weather_key=f.weather_key)  (cost=0.25 rows=1) (actual time=0.00121..0.00123 rows=1 loops=8000)
+

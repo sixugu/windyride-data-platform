@@ -1,0 +1,18 @@
+EXPLAIN ANALYZE
+SELECT  h.hour_band, IF(dt.is_weekend, 'weekend', 'weekday') AS day_type, COUNT(*) AS requests,
+        ROUND(100 * AVG(f.is_no_driver), 1) AS no_driver_pct, ROUND(AVG(f.surge_multiplier), 2) AS avg_surge
+FROM    fact_ride_request f
+JOIN    dim_hour h  ON h.hour_key = f.hour_key
+JOIN    dim_date dt ON dt.date_key = f.date_key
+GROUP BY h.hour_band, day_type
+ORDER BY no_driver_pct DESC
+
+-> Sort: no_driver_pct DESC  (actual time=26..26 rows=8 loops=1)
+    -> Table scan on <temporary>  (actual time=25.1..25.1 rows=8 loops=1)
+        -> Aggregate using temporary table  (actual time=25.1..25.1 rows=8 loops=1)
+            -> Nested loop inner join  (cost=5396 rows=8106) (actual time=0.118..16.9 rows=8000 loops=1)
+                -> Nested loop inner join  (cost=2559 rows=8106) (actual time=0.111..13.4 rows=8000 loops=1)
+                    -> Table scan on h  (cost=2.65 rows=24) (actual time=0.0233..0.03 rows=24 loops=1)
+                    -> Index lookup on f using fk_f_hour (hour_key=h.hour_key)  (cost=74.2 rows=338) (actual time=0.0542..0.539 rows=333 loops=24)
+                -> Single-row index lookup on dt using PRIMARY (date_key=f.date_key)  (cost=0.25 rows=1) (actual time=273e-6..296e-6 rows=1 loops=8000)
+
