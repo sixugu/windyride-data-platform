@@ -1,0 +1,9 @@
+run_at,source_name,check_name,rows_checked,rows_passed,rows_failed
+2026-11-16 21:39:09,chicago_tnp_trips_2026,not_null_required,6400,5837,563
+2026-11-16 21:39:09,chicago_tnp_trips_2026,unique_trip_id,6400,6400,0
+2026-11-16 21:39:09,chicago_tnp_trips_2026,valid_timestamp_in_window,6400,6400,0
+2026-11-16 21:39:09,chicago_tnp_trips_2026,community_area_1_to_77,6400,5841,559
+2026-11-16 21:39:09,chicago_tnp_trips_2026,trip_seconds_positive,6400,6400,0
+2026-11-16 21:39:09,chicago_tnp_trips_2026,trip_miles_0_to_100,6400,6397,3
+2026-11-16 21:39:09,chicago_tnp_trips_2026,fare_non_negative,6400,6394,6
+2026-11-16 21:39:09,windyride_ops_export,exact_duplicate_row,8040,8000,40
